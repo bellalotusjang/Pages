@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/1d9508c4-4bc2-4459-aa2c-87a3b6bdac04" width="600">
+</p>
+
 📌 Node.js 기반 싱글 페이지 게시판 (Simple Bulletin Board)
 
 ✨ 프로젝트 소개
@@ -133,3 +137,5 @@ index.html (또는 posts.html)로 이동하여 애플리케이션을 시작합�
 권한 확인 성공: 현재 로그인된 userId와 게시글의 authorId가 일치하면 수정 폼과 '삭제' 버튼이 활성화됩니다.
 
 권한 확인 실패: ID가 일치하지 않으면 폼이 비활성화되고 수정/삭제가 불가능합니다.
+
+git add README.md
