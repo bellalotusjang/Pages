@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>새 게시글 작성</title>
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+        background-color: #f4f7f9;
+        color: #333;
+        min-height: 100vh;
+        padding: 20px;
+      }
+      .container {
+        max-width: 700px;
+        margin: 0 auto;
+        background-color: white;
+        padding: 30px;
+        border-radius: 12px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+      }
+      h1 {
+        font-size: 24px;
+        color: #1a73e8;
+        border-bottom: 2px solid #eaeaea;
+        padding-bottom: 10px;
+        margin-bottom: 25px;
+      }
+      .form-group {
+        margin-bottom: 20px;
+      }
+      label {
+        display: block;
+        font-weight: bold;
+        margin-bottom: 8px;
+        color: #555;
+      }
+      input[type="text"],
+      textarea {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #ccc;
+        border-radius: 8px;
+        box-sizing: border-box;
+        font-size: 16px;
+        transition: border-color 0.3s;
+      }
+      input[type="text"]:focus,
+      textarea:focus {
+        border-color: #1a73e8;
+        outline: none;
+        box-shadow: 0 0 5px rgba(26, 115, 232, 0.3);
+      }
+      textarea {
+        min-height: 200px;
+        resize: vertical;
+      }
+      .button-group {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 30px;
+      }
+      .submit-btn,
+      .cancel-btn {
+        padding: 12px 25px;
+        border: none;
+        border-radius: 8px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: background-color 0.3s;
+      }
+      .submit-btn {
+        background-color: #4caf50;
+        color: white;
+      }
+      .submit-btn:hover {
+        background-color: #45a049;
+      }
+      .cancel-btn {
+        background-color: #f4f7f9;
+        color: #333;
+        border: 1px solid #ccc;
+      }
+      .cancel-btn:hover {
+        background-color: #e0e0e0;
+      }
+      .error-message {
+        background-color: #f8d7da;
+        color: #721c24;
+        padding: 10px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        font-size: 14px;
+        text-align: center;
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div id="error-message" class="error-message"></div>
+      <h1>새 게시글 작성</h1>
+      <form id="postForm">
+        <div class="form-group">
+          <label for="title">제목</label>
+          <input
+            type="text"
+            id="title"
+            name="title"
+            placeholder="제목을 입력하세요"
+            required
+          />
+        </div>
+        <div class="form-group">
+          <label for="content">내용</label>
+          <textarea
+            id="content"
+            name="content"
+            placeholder="내용을 입력하세요"
+            required
+          ></textarea>
+        </div>
+        <div class="button-group">
+          <button type="button" id="cancelBtn" class="cancel-btn">취소</button>
+          <button type="submit" id="submitBtn" class="submit-btn">
+            게시글 등록
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <script>
+      const API_URL = "http://localhost:3000/api";
+      const token = localStorage.getItem("token");
+
+      if (!token) {
+        alert("로그인이 필요합니다.");
+        window.location.href = "login.html";
+      }
+
+      const postForm = document.getElementById("postForm");
+      const errorDiv = document.getElementById("error-message");
+
+      function displayError(message) {
+        errorDiv.textContent = message;
+        errorDiv.style.display = "block";
+      }
+
+      postForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const title = document.getElementById("title").value.trim();
+        const content = document.getElementById("content").value.trim();
+
+        if (!title || !content) {
+          displayError("제목과 내용을 모두 입력해주세요.");
+          return;
+        }
+
+        try {
+          const response = await fetch(`${API_URL}/posts`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ title, content }),
+          });
+
+          if (response.status === 401) {
+            alert("인증이 만료되었습니다. 다시 로그인해주세요.");
+            localStorage.clear();
+            window.location.href = "login.html";
+            return;
+          }
+
+          const data = await response.json();
+
+          if (response.ok) {
+            alert("게시글이 성공적으로 등록되었습니다.");
+            window.location.href = "posts.html";
+          } else {
+            displayError(data.message || "게시글 등록에 실패했습니다.");
+          }
+        } catch (error) {
+          console.error("Error:", error);
+          displayError("서버와의 연결에 실패했습니다.");
+        }
+      });
+
+      document.getElementById("cancelBtn").addEventListener("click", () => {
+        window.location.href = "posts.html";
+      });
+    </script>
+  </body>
+</html>

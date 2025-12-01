@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>게시글 상세</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          sans-serif;
+        background: linear-gradient(135deg, #f0f4f8 0%, #e0e7f1 100%);
+        min-height: 100vh;
+        padding: 40px 20px;
+      }
+
+      .container {
+        max-width: 800px;
+        margin: 0 auto;
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        padding: 40px;
+      }
+
+      .back-link {
+        display: inline-block;
+        color: #667eea;
+        text-decoration: none;
+        margin-bottom: 20px;
+        font-size: 14px;
+      }
+
+      .back-link:hover {
+        text-decoration: underline;
+      }
+
+      /* 보기 모드 */
+      #viewMode h1 {
+        font-size: 28px;
+        color: #333;
+        margin-bottom: 15px;
+        word-break: break-all;
+      }
+
+      .post-meta {
+        display: flex;
+        justify-content: space-between;
+        padding: 15px 0;
+        border-bottom: 2px solid #eee;
+        margin-bottom: 30px;
+        color: #777;
+        font-size: 14px;
+      }
+
+      #postContent {
+        font-size: 16px;
+        line-height: 1.8;
+        color: #333;
+        white-space: pre-wrap;
+        min-height: 200px;
+        margin-bottom: 30px;
+      }
+
+      /* 수정 모드 */
+      #editMode {
+        display: none;
+      }
+
+      #editMode input,
+      #editMode textarea {
+        width: 100%;
+        padding: 12px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 16px;
+        margin-bottom: 20px;
+        transition: border-color 0.3s;
+      }
+
+      #editMode input:focus,
+      #editMode textarea:focus {
+        outline: none;
+        border-color: #667eea;
+      }
+
+      #editMode input {
+        font-size: 24px;
+        font-weight: 700;
+      }
+
+      #editMode textarea {
+        min-height: 300px;
+        resize: vertical;
+        font-family: inherit;
+      }
+
+      /* 버튼 */
+      .actions {
+        display: flex;
+        gap: 10px;
+        padding-top: 20px;
+        border-top: 2px solid #eee;
+      }
+
+      button {
+        padding: 12px 24px;
+        border: none;
+        border-radius: 8px;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+
+      .btn-primary {
+        background: #667eea;
+        color: white;
+      }
+
+      .btn-primary:hover {
+        background: #5a6ed1;
+      }
+
+      .btn-secondary {
+        background: #e0e0e0;
+        color: #555;
+      }
+
+      .btn-secondary:hover {
+        background: #d0d0d0;
+      }
+
+      .btn-danger {
+        background: #e74c3c;
+        color: white;
+      }
+
+      .btn-danger:hover {
+        background: #c0392b;
+      }
+
+      .message {
+        padding: 12px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        text-align: center;
+        display: none;
+      }
+
+      .message.success {
+        background: #d4edda;
+        color: #155724;
+      }
+
+      .message.error {
+        background: #f8d7da;
+        color: #721c24;
+      }
+
+      .loading {
+        text-align: center;
+        padding: 60px;
+        color: #667eea;
+        font-size: 18px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <a href="posts.html" class="back-link">← 목록으로</a>
+
+      <div id="message" class="message"></div>
+      <div id="loadingDiv" class="loading">게시글을 불러오는 중...</div>
+
+      <!-- 보기 모드 -->
+      <div id="viewMode" style="display: none">
+        <h1 id="postTitle"></h1>
+        <div class="post-meta">
+          <span id="postAuthor"></span>
+          <span id="postDate"></span>
+        </div>
+        <div id="postContent"></div>
+
+        <div class="actions" id="ownerActions" style="display: none">
+          <button class="btn-primary" onclick="switchToEditMode()">수정</button>
+          <button class="btn-danger" onclick="confirmDelete()">삭제</button>
+        </div>
+      </div>
+
+      <!-- 수정 모드 -->
+      <div id="editMode">
+        <input type="text" id="editTitle" placeholder="제목을 입력하세요" />
+        <textarea id="editContent" placeholder="내용을 입력하세요"></textarea>
+
+        <div class="actions">
+          <button class="btn-primary" onclick="savePost()">저장</button>
+          <button class="btn-secondary" onclick="cancelEdit()">취소</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const API_URL = "http://localhost:3000/api";
+      const token = localStorage.getItem("token");
+      const currentUserId = localStorage.getItem("userId");
+
+      if (!token) {
+        alert("로그인이 필요합니다.");
+        window.location.href = "login.html";
+      }
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const postId = urlParams.get("id");
+
+      if (!postId) {
+        alert("잘못된 접근입니다.");
+        window.location.href = "posts.html";
+      }
+
+      let postData = null;
+
+      const messageDiv = document.getElementById("message");
+      const loadingDiv = document.getElementById("loadingDiv");
+      const viewMode = document.getElementById("viewMode");
+      const editMode = document.getElementById("editMode");
+      const ownerActions = document.getElementById("ownerActions");
+
+      function showMessage(text, type) {
+        messageDiv.textContent = text;
+        messageDiv.className = `message ${type}`;
+        messageDiv.style.display = "block";
+        setTimeout(() => {
+          messageDiv.style.display = "none";
+        }, 5000);
+      }
+
+      async function loadPost() {
+        try {
+          const response = await fetch(`${API_URL}/posts/${postId}`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+
+          if (response.status === 401) {
+            alert("인증이 만료되었습니다.");
+            localStorage.clear();
+            window.location.href = "login.html";
+            return;
+          }
+
+          if (response.status === 404) {
+            showMessage("게시글을 찾을 수 없습니다.", "error");
+            return;
+          }
+
+          postData = await response.json();
+
+          loadingDiv.style.display = "none";
+          viewMode.style.display = "block";
+
+          document.getElementById("postTitle").textContent = postData.title;
+          document.getElementById("postAuthor").textContent =
+            "작성자: " + (postData.author || postData.userId);
+          document.getElementById("postDate").textContent = new Date(
+            postData.createdAt
+          ).toLocaleString("ko-KR");
+          document.getElementById("postContent").textContent = postData.content;
+
+          if (postData.userId === currentUserId) {
+            ownerActions.style.display = "flex";
+          }
+        } catch (error) {
+          console.error("Error:", error);
+          showMessage("게시글 로드 실패", "error");
+        }
+      }
+
+      function switchToEditMode() {
+        viewMode.style.display = "none";
+        editMode.style.display = "block";
+        document.getElementById("editTitle").value = postData.title;
+        document.getElementById("editContent").value = postData.content;
+      }
+
+      function cancelEdit() {
+        editMode.style.display = "none";
+        viewMode.style.display = "block";
+      }
+
+      async function savePost() {
+        const title = document.getElementById("editTitle").value.trim();
+        const content = document.getElementById("editContent").value.trim();
+
+        if (!title || !content) {
+          showMessage("제목과 내용을 입력하세요.", "error");
+          return;
+        }
+
+        try {
+          const response = await fetch(`${API_URL}/posts/${postId}`, {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ title, content }),
+          });
+
+          if (response.ok) {
+            showMessage("수정 완료! 게시판으로 이동합니다...", "success");
+            setTimeout(() => {
+              window.location.href = "posts.html";
+            }, 1500);
+          } else {
+            showMessage("수정 실패", "error");
+          }
+        } catch (error) {
+          console.error("Error:", error);
+          showMessage("서버 연결 실패", "error");
+        }
+      }
+
+      function confirmDelete() {
+        const confirmed = confirm(
+          "해당 게시글을 삭제하시겠습니까?\n\n삭제된 게시글은 복구할 수 없습니다."
+        );
+        if (confirmed) {
+          deletePost();
+        }
+      }
+
+      async function deletePost() {
+        try {
+          const response = await fetch(`${API_URL}/posts/${postId}`, {
+            method: "DELETE",
+            headers: { Authorization: `Bearer ${token}` },
+          });
+
+          if (response.ok) {
+            alert("게시글이 삭제되었습니다.");
+            window.location.href = "posts.html";
+          } else {
+            showMessage("삭제 실패", "error");
+          }
+        } catch (error) {
+          console.error("Error:", error);
+          showMessage("서버 연결 실패", "error");
+        }
+      }
+
+      loadPost();
+    </script>
+  </body>
+</html>

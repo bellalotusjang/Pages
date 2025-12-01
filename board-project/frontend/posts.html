@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>게시판 목록</title>
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+        background-color: #f4f7f9;
+        color: #333;
+        min-height: 100vh;
+        padding: 20px;
+      }
+      .container {
+        max-width: 900px;
+        margin: 0 auto;
+        background-color: white;
+        padding: 30px;
+        border-radius: 12px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+      }
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 2px solid #eaeaea;
+        padding-bottom: 15px;
+        margin-bottom: 20px;
+      }
+      .header h1 {
+        font-size: 28px;
+        color: #1a73e8;
+      }
+      .user-info {
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+      }
+      .user-info span {
+        margin-right: 15px;
+        color: #555;
+        font-weight: 500;
+      }
+      .logout-btn {
+        background-color: #f44336;
+        color: white;
+        border: none;
+        padding: 8px 15px;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: background-color 0.3s;
+      }
+      .logout-btn:hover {
+        background-color: #d32f2f;
+      }
+      .post-list {
+        list-style: none;
+        padding: 0;
+      }
+      .post-item {
+        border: 1px solid #e0e0e0;
+        border-radius: 10px;
+        padding: 15px;
+        margin-bottom: 15px;
+        transition: box-shadow 0.3s, transform 0.3s;
+        cursor: pointer;
+      }
+      .post-item:hover {
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        transform: translateY(-2px);
+      }
+      .post-item h2 {
+        font-size: 20px;
+        color: #333;
+        margin-bottom: 5px;
+      }
+      .post-item p {
+        font-size: 14px;
+        color: #666;
+        line-height: 1.5;
+      }
+      .post-item .meta {
+        margin-top: 10px;
+        font-size: 12px;
+        color: #999;
+        display: flex;
+        justify-content: space-between;
+      }
+      .create-post-btn {
+        display: block;
+        width: 100%;
+        padding: 12px;
+        background-color: #4caf50;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-size: 16px;
+        font-weight: bold;
+        cursor: pointer;
+        margin-top: 20px;
+        transition: background-color 0.3s;
+      }
+      .create-post-btn:hover {
+        background-color: #45a049;
+      }
+      .loading-message {
+        text-align: center;
+        font-size: 18px;
+        padding: 50px;
+        color: #777;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>자유 게시판</h1>
+        <div class="user-info">
+          <span id="userInfoText"></span>
+          <button id="logoutBtn" class="logout-btn">로그아웃</button>
+        </div>
+      </div>
+
+      <div id="postContainer">
+        <div id="loadingMessage" class="loading-message">
+          게시글을 불러오는 중...
+        </div>
+        <ul id="postList" class="post-list" style="display: none"></ul>
+      </div>
+
+      <button id="createPostBtn" class="create-post-btn">새 글 작성</button>
+    </div>
+
+    <script>
+      const API_URL = "http://localhost:3000/api";
+      const token = localStorage.getItem("token");
+      const username = localStorage.getItem("username");
+
+      if (!token) {
+        alert("로그인이 필요합니다.");
+        window.location.href = "login.html";
+      }
+
+      document.getElementById(
+        "userInfoText"
+      ).textContent = `환영합니다, ${username}님`;
+
+      document.getElementById("logoutBtn").addEventListener("click", () => {
+        localStorage.clear();
+        window.location.href = "login.html";
+      });
+
+      document.getElementById("createPostBtn").addEventListener("click", () => {
+        window.location.href = "create-post.html";
+      });
+
+      async function loadPosts() {
+        try {
+          const response = await fetch(`${API_URL}/posts`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+
+          if (response.status === 401) {
+            alert("인증이 만료되었습니다.");
+            localStorage.clear();
+            window.location.href = "login.html";
+            return;
+          }
+
+          const posts = await response.json();
+
+          document.getElementById("loadingMessage").style.display = "none";
+          const postList = document.getElementById("postList");
+          postList.style.display = "block";
+
+          if (posts.length === 0) {
+            postList.innerHTML =
+              '<li class="loading-message">아직 게시글이 없습니다.</li>';
+            return;
+          }
+
+          postList.innerHTML = "";
+          posts.forEach((post) => {
+            const li = document.createElement("li");
+            li.className = "post-item";
+            li.innerHTML = `
+              <h2>${post.title}</h2>
+              <p>${post.content.substring(0, 100)}${
+              post.content.length > 100 ? "..." : ""
+            }</p>
+              <div class="meta">
+                <span>작성자: ${post.author || post.userId}</span>
+                <span>작성일: ${new Date(post.createdAt).toLocaleDateString(
+                  "ko-KR"
+                )}</span>
+              </div>
+            `;
+            li.addEventListener("click", () => {
+              window.location.href = `post-detail.html?id=${post.id}`;
+            });
+            postList.appendChild(li);
+          });
+        } catch (error) {
+          console.error("Error:", error);
+          document.getElementById("loadingMessage").textContent = "오류 발생";
+        }
+      }
+
+      loadPosts();
+    </script>
+  </body>
+</html>

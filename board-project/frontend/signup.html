@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>회원가입</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Inter", sans-serif;
+        background: linear-gradient(135deg, #1f084a 0%, #4a2d80 100%);
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+      }
+
+      .glass-card {
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(10px);
+        border-radius: 25px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+        padding: 40px 30px;
+        width: 100%;
+        max-width: 400px;
+        color: white;
+        text-align: center;
+      }
+
+      h1 {
+        font-size: 28px;
+        font-weight: 700;
+        margin-bottom: 30px;
+        text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+      }
+
+      .form-group {
+        margin-bottom: 20px;
+        text-align: left;
+      }
+
+      label {
+        display: block;
+        margin-bottom: 8px;
+        font-size: 15px;
+        font-weight: 500;
+        color: #e0e0e0;
+      }
+
+      input[type="text"],
+      input[type="email"],
+      input[type="password"] {
+        width: 100%;
+        padding: 12px 15px;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: 10px;
+        font-size: 16px;
+        color: white;
+        background: rgba(0, 0, 0, 0.2);
+        transition: border-color 0.3s, box-shadow 0.3s;
+      }
+
+      input[type="text"]::placeholder,
+      input[type="email"]::placeholder,
+      input[type="password"]::placeholder {
+        color: #bbb;
+      }
+
+      input[type="text"]:focus,
+      input[type="email"]:focus,
+      input[type="password"]:focus {
+        outline: none;
+        border-color: #6a11cb;
+        box-shadow: 0 0 10px rgba(106, 17, 203, 0.5);
+      }
+
+      .btn-submit {
+        width: 100%;
+        padding: 15px;
+        border: none;
+        border-radius: 12px;
+        cursor: pointer;
+        font-size: 18px;
+        font-weight: bold;
+        color: white;
+        background: linear-gradient(90deg, #6a11cb 0%, #2575fc 100%);
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        transition: transform 0.1s, box-shadow 0.1s;
+        margin-top: 10px;
+      }
+
+      .btn-submit:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+      }
+
+      .login-link {
+        margin-top: 25px;
+        font-size: 14px;
+        color: #e0e0e0;
+      }
+
+      .login-link a {
+        color: #2575fc;
+        text-decoration: none;
+        font-weight: bold;
+        transition: color 0.2s;
+      }
+
+      .login-link a:hover {
+        color: #6a11cb;
+      }
+
+      .error-message {
+        background-color: #ff6b6b;
+        color: white;
+        padding: 10px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        font-size: 14px;
+        text-align: center;
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="glass-card">
+      <h1>회원가입</h1>
+
+      <div id="errorMessage" class="error-message"></div>
+
+      <form id="signupForm">
+        <div class="form-group">
+          <label for="username">사용자명</label>
+          <input
+            type="text"
+            id="username"
+            placeholder="사용자명을 입력하세요"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="email">이메일</label>
+          <input
+            type="email"
+            id="email"
+            placeholder="example@email.com"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="password">비밀번호</label>
+          <input
+            type="password"
+            id="password"
+            placeholder="비밀번호를 입력하세요"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="confirmPassword">비밀번호 확인</label>
+          <input
+            type="password"
+            id="confirmPassword"
+            placeholder="비밀번호를 다시 입력하세요"
+            required
+          />
+        </div>
+
+        <button type="submit" class="btn-submit">가입하기</button>
+      </form>
+
+      <div class="login-link">
+        이미 계정이 있으신가요? <a href="login.html">로그인</a>
+      </div>
+    </div>
+
+    <script>
+      const API_URL = "http://localhost:3000/api";
+
+      const signupForm = document.getElementById("signupForm");
+      const errorDiv = document.getElementById("errorMessage");
+
+      function displayError(message) {
+        errorDiv.textContent = message;
+        errorDiv.style.display = "block";
+      }
+
+      function hideError() {
+        errorDiv.style.display = "none";
+      }
+
+      signupForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        hideError();
+
+        const username = document.getElementById("username").value.trim();
+        const email = document.getElementById("email").value.trim();
+        const password = document.getElementById("password").value;
+        const confirmPassword =
+          document.getElementById("confirmPassword").value;
+
+        if (password !== confirmPassword) {
+          displayError("비밀번호가 일치하지 않습니다.");
+          return;
+        }
+
+        if (password.length < 6) {
+          displayError("비밀번호는 6자 이상이어야 합니다.");
+          return;
+        }
+
+        try {
+          const response = await fetch(`${API_URL}/auth/signup`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ username, email, password }),
+          });
+
+          const data = await response.json();
+
+          if (response.ok) {
+            alert("회원가입 성공! 로그인 페이지로 이동합니다.");
+            window.location.href = "login.html";
+          } else {
+            displayError(data.message || "회원가입에 실패했습니다.");
+          }
+        } catch (error) {
+          console.error("Error:", error);
+          displayError("서버와의 연결에 실패했습니다.");
+        }
+      });
+    </script>
+  </body>
+</html>
